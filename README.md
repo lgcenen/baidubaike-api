@@ -1,63 +1,43 @@
-# 百度百科-api
-一个非官方的百度百科api库。
+# baikeapi
 
-## 编辑器AI智能检测
-*下列代码请求链接为：https://baike.baidu.com/*
-### 接口基本信息
+非官方百度百科接口文档整理。
 
-| 项目          | 说明                          |
-|---------------|-----------------------------|
-| 接口地址       | `/editor/helper/intercept`   |
-| 请求方法       | `POST`                      |
-| 内容类型       | `application/x-www-form-urlencoded; charset=UTF-8` |
-| 认证方式       | Cookie 认证                  |
+本仓库只整理浏览器可见请求的调用方式和字段含义，不提供登录绕过、签名破解或风控规避内容。
 
-### 请求说明
+## 使用前说明
 
-#### 请求头 (Headers)
-```http
-POST /editor/helper/intercept HTTP/1.1
-Host: baike.baidu.com
-User-Agent: Mozilla/5.0
-Accept: application/json
-Content-Type: application/x-www-form-urlencoded
-X-Requested-With: XMLHttpRequest
-Cookie: BAIDUID=xxx; BDUSS=xxx
-Referer: https://baike.baidu.com/editor/
-```
+- 这些接口不是公开承诺稳定的官方 OpenAPI，参数和返回结构可能随时变化。
+- 不要把 `Cookie`、`BDUSS`、`tk`、用户 ID、设备 ID 等敏感信息提交到仓库。
+- 如果接口依赖登录态，请使用你自己的有效会话，并自行评估使用范围和合规风险。
 
-### 响应说明
+## 文档目录
 
-#### 成功响应
+- [获取词条版本列表](docs/api/usercenter/getlemmas.md)
+- [编辑页流程](docs/api/editor/edit-workflow.md)
+- [编辑页 data 数据模型](docs/api/editor/data-model.md)
+- [任务详情页流程](docs/api/wikitask/task-detail.md)
+- [抓包整理模板](docs/request-template.md)
+- [特色词条审核规则：会展任务](docs/review/featured-audit-guidelines.md)
+- [特色词条审核规则：虚拟角色任务](docs/review/featured-audit-guidelines-virtual-roles.md)
 
-```
-{
-  "errno": 0,
-  "errmsg": "",
-  "data": {
-    "warning": [],
-    "notice": [],
-    "notice_plus": []
-  }
-}
-```
+## 当前进度
 
-#### 响应字段说明
+- 已整理：`GET /api/usercenter/getlemmas` 的 `type=passed`
+- 已整理：`GET /api/usercenter/getlemmas` 的 `type=auditing`
+- 已整理：`GET /api/usercenter/getlemmas` 的 `type=rejected`
+- 已整理：`GET /api/usercenter/getlemmas` 的 `type=feedback`
+- 已整理：`GET /api/usercenter/getlemmas` 的 `type=drafts`
+- 已整理：编辑页中的 `AI智能检测`、`预览`、`存草稿`、`提交` 调用链
+- 已整理：任务编辑页 `版本覆盖` 的弹窗与双接口写链路
+- 已整理：任务详情页 `添加词条` 的弹窗、前置校验与写接口
+- 已整理：编辑页 `data=` 的序列化结构和控件映射
+- 已整理：正文表格模块与 21 类 `TYPE_CARD_*` 词条模块的 data/schema 结构
+- 已整理：编辑页“添加参考资料（网络资料）”的 URL 解析请求与本地写入行为
 
-| 字段路径           | 类型   | 说明                                                                 |
-|--------------------|--------|----------------------------------------------------------------------|
-| `errno`            | int    | 错误码（0表示成功）                                                 |
-| `errmsg`           | string | 错误信息（成功时为空）                                              |
-| `data.warning`     | array  | 警告级别的问题列表（需优先修改）                                     |
-| `data.notice`      | array  | 提示级别的问题列表（建议修改）                                       |
-| `notice[].ruleId`  | int    | 规则编号（对应后台审核规则ID）                                       |
-| `notice[].partType`| int    | 问题部位类型（104=文本内容）                                         |
-| `notice[].detail`  | string | 具体修改建议                                                        |
+## 推荐整理流程
 
-#### 常见审核规则对照表
-
-| ruleId | 问题类型           | 修改建议                                                                 |
-|--------|--------------------|--------------------------------------------------------------------------|
-| 96     | 时效性年龄描述     | 删除或更新会随时间变化的年龄信息（如"今年25岁"改为"出生于1999年"）         |
-| 102    | 主观评价用语       | 删除"最好的"、"最著名的"等非客观描述                                      |
-| 205    | 广告嫌疑内容       | 移除电话号码、网址等推广信息                                              |
+1. 在浏览器开发者工具中抓到目标请求。
+2. 复制为 `cURL`，先去掉或替换敏感凭证。
+3. 提供一份真实响应样例。
+4. 尽量说明页面上的触发动作，例如“用户中心 -> 已通过词条列表”。
+5. 如果同一接口抓到多次，附上 2 到 3 份样例，方便判断哪些参数是动态的。

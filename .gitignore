@@ -1,0 +1,8 @@
+.DS_Store
+*.har
+*.http
+captures/
+tmp/
+.env
+.env.*
+secrets/
