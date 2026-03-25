@@ -17,8 +17,6 @@
 - [编辑页 data 数据模型](docs/api/editor/data-model.md)
 - [任务详情页流程](docs/api/wikitask/task-detail.md)
 - [抓包整理模板](docs/request-template.md)
-- [特色词条审核规则：会展任务](docs/review/featured-audit-guidelines.md)
-- [特色词条审核规则：虚拟角色任务](docs/review/featured-audit-guidelines-virtual-roles.md)
 
 ## 当前进度
 
