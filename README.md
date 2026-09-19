@@ -1,4 +1,4 @@
-# baikeapi
+# baidubaike-api
 
 非官方百度百科接口文档整理。
 
@@ -10,12 +10,18 @@
 - 不要把 `Cookie`、`BDUSS`、`tk`、用户 ID、设备 ID 等敏感信息提交到仓库。
 - 如果接口依赖登录态，请使用你自己的有效会话，并自行评估使用范围和合规风险。
 
+## 文档入口
+
+- [文档总索引](docs/index.md)
+- [文档整理规范](docs/conventions.md)
+
 ## 文档目录
 
 - [获取词条版本列表](docs/api/usercenter/getlemmas.md)
-- [编辑页流程](docs/api/editor/edit-workflow.md)
-- [编辑页 data 数据模型](docs/api/editor/data-model.md)
-- [任务详情页流程](docs/api/wikitask/task-detail.md)
+- [编辑器接口目录](docs/api/editor/README.md)
+- [编辑页生命周期](docs/workflows/editor-lifecycle.md)
+- [编辑页 data 数据模型](docs/models/editor-data.md)
+- [任务页添加词条流程](docs/workflows/task-add-lemma.md)
 - [抓包整理模板](docs/request-template.md)
 
 ## 当前进度
