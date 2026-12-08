@@ -6,3 +6,5 @@ tmp/
 .env
 .env.*
 secrets/
+node_modules/
+mcp/.browser-profile/

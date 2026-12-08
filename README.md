@@ -14,6 +14,7 @@
 
 - [文档总索引](docs/index.md)
 - [文档整理规范](docs/conventions.md)
+- [百度百科编辑 MCP](mcp/README.md)
 
 ## 文档目录
 
