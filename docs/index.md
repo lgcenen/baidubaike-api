@@ -34,6 +34,10 @@
 
 - [编辑页 `data` 数据模型](models/editor-data.md)
 
+## MCP
+
+- [百度百科编辑 MCP 开发清单](mcp.md)
+
 ## 新增记录
 
 新增接口时，请先复制[抓包整理模板](request-template.md)，并遵循[文档整理规范](conventions.md)。
