@@ -398,6 +398,12 @@ tk=<TK>
 - 当前实测成功后，页面会根据 `successPage` 跳转到 `/wikisubmit/submitsuccess`
 - 长词条的 `modifycheck`、`intercept`、`versionsubmit` 请求体都可能超过 `100 KB`
 
+### 从个人草稿送审
+
+2026-12-09 从个人中心草稿箱重开一个已有词条的草稿。在编辑器预览并核对基准版本后，点击「提交」，在「词条修改原因」弹窗填写自定义说明，再点击弹窗内的「提交」。
+
+本次 `versionsubmit` 请求携带原来的 `draftId`，另包含 `originalDesc`。接口返回 HTTP 200、`errno=0`、`status=true`，页面进入 `/wikisubmit/submitsuccess`。随后在个人中心 `/usercenter/lemmas#auditing` 查到该词条。
+
 ### `versionsubmit` 已确认响应结构
 
 ```json
