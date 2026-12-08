@@ -743,6 +743,7 @@ console.log(data.data.pages["1"][0].lemmaId);
 - `rejected` 返回的是被驳回的提交信息，主键同样更接近 `commitId`，并附带驳回原因或导师评语。
 - `feedback` 返回的是反馈记录，单条同时包含 `commitId`、`versionId`、`auditStatus` 和 `auditReason`。
 - `drafts` 返回的是草稿箱记录，主键为 `draftId`。
+- 已有词条草稿的「继续编辑」链接使用 `/wikisubmit/draftload?entry=us_draft&type=draft&id=<DRAFT_ID>`，打开后由草稿编辑页以 `draftId` 接收同一个值。见[草稿重开实测](../../workflows/editor-draft-roundtrip.md#页面入口)。
 - `rejected` 中 `reasons` 与 `mentorComment` 都可能为空或缺省；当前实测首屏样例中两者表现为互斥出现。
 - `rejected` 中新建失败的词条可能出现 `lemmaId=0`、`url=null`。
 - `isComplex` 已确认不是布尔值：常规取值 `0` 表示普通版本，`1` 表示复杂版本；在 `feedback` 响应中该字段与 `type` 相同。

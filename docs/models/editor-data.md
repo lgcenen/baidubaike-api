@@ -77,6 +77,8 @@ return JSON.stringify(data).replace(/\u200b/gi, "");
 }
 ```
 
+`isBaikeV6` 在同一次草稿往返中观测到布尔值 `true` 和数字 `1`。详见[草稿重开实测](../workflows/editor-draft-roundtrip.md#重开后的序列化差异)。
+
 ### lemmaInfo
 
 ```json
@@ -95,6 +97,7 @@ return JSON.stringify(data).replace(/\u200b/gi, "");
 - `lemmaDesc` 对应编辑页中的“义项名”输入框
 - `lemmaType` 为分类数组
 - `versionId` 为当前编辑基线版本
+- 已有词条与重开的草稿样例中，`lemmaId` 和 `versionId` 均为数字，且重开前后保持一致。
 
 ### lemmaAbstract
 
@@ -230,6 +233,8 @@ return JSON.stringify(data).replace(/\u200b/gi, "");
   - `title`
   - `url`
   - `orderNumber`
+- 既有词条的整页预览中，`type="1"` 参考项可包含 `encodeUrl` 而省略 `url`，该样例中的 `orderNumber` 为数字。草稿往返可能改变 `encodeUrl`，正文引用仍通过 `uuid` 关联。
+- 同一词条还观测到 `type="2"` 的出版物参考项，字段包括 `author`、`name`、`place`、`publisher`、`publishYear`、`refPage`、`imgs`、`isPublic`、`encodeUrl`、`title`、`type`、`uuid`、`orderNumber`。
 - 正文里的引用标记不会直接展开为完整参考资料，而是通过独立结构保存
 
 ### extendModules
@@ -402,6 +407,7 @@ return JSON.stringify(data).replace(/\u200b/gi, "");
 
 - 图片说明最终目标字段应为 `module.<MODULE_ID>.data.desc`
 - 图片引用最终目标字段应为 `module.<MODULE_ID>.data.reference`
+- `picStatus` 可在草稿重开后的预览数据中省略，模块仍使用原 ID。
 - 但当前页面上的图片说明输入框，普通 `input/change/blur` 事件不足以直接写回序列化结果，说明它依赖更深一层的组件提交逻辑
 
 ### 表格模块 `type_table`

@@ -27,6 +27,7 @@
 ## 工作流
 
 - [编辑页生命周期](workflows/editor-lifecycle.md)：检测、预览、存草稿、提交和版本覆盖
+- [词条局部编辑、预览与草稿重开](workflows/editor-draft-roundtrip.md)：现有词条的编辑入口、草稿链接、往返差异和测试样例
 - [任务页添加词条](workflows/task-add-lemma.md)：输入、义项校验和任务写入
 
 ## 数据模型

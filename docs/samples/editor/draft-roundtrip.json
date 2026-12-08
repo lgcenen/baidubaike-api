@@ -1,0 +1,79 @@
+{
+  "beforeEditParagraph": "<p data-id=\"paragraph-01\">社团在示例校区开展会动<img data-id=\"ref-01\" data-ctrid=\"\" class=\"scapegoat-ref\" src=\"https://baikebcs.bdimg.com/cms/wiki-react-editor/ref/1.svg\">。</p>",
+  "edit": {
+    "from": "会动",
+    "to": "活动"
+  },
+  "previewData": {
+    "lemmaInfo": {
+      "lemmaId": 101,
+      "versionId": 201,
+      "lemmaTitle": "示例词条",
+      "lemmaDesc": "示例义项",
+      "lemmaType": []
+    },
+    "lemmaAbstract": {
+      "content": "<p>示例概述。</p>",
+      "absImg": {
+        "imgs": [],
+        "desc": "",
+        "wapImg": {},
+        "shareImg": {}
+      }
+    },
+    "lemmaBasicInfo": {
+      "tplContent": [],
+      "customContent": []
+    },
+    "lemmaContent": {
+      "html": "<h2 data-id=\"heading-01\">活动场地</h2><p data-id=\"paragraph-01\">社团在示例校区开展活动<img data-id=\"ref-01\" data-ctrid=\"\" class=\"scapegoat-ref\" src=\"https://baikebcs.bdimg.com/cms/wiki-react-editor/ref/1.svg\">。</p><section data-module-style=\"type_table\" data-module-type=\"block\" data-module-key=\"table-01\" class=\"editor-module\" data-id=\"table-01\"></section>",
+      "module": {
+        "table-01": {
+          "id": "table-01",
+          "type": "type_table",
+          "data": {
+            "html": "<table><tbody><tr><td><span data-module-type=\"inline\" data-module-key=\"image-01\" data-id=\"image-01\" class=\"editor-module\" data-module-style=\"type_image_largecenter\"></span></td><td>示例表格</td></tr></tbody></table>",
+            "noborder": 1
+          }
+        },
+        "image-01": {
+          "id": "image-01",
+          "type": "type_image",
+          "data": {
+            "owner": "example",
+            "type": "largecenter",
+            "height": 100,
+            "width": 100,
+            "picId": "example-image",
+            "url": "https://example.invalid/image.png",
+            "desc": "示例图片",
+            "reference": ["ref-01"],
+            "picStatus": 0
+          }
+        }
+      }
+    },
+    "lemmaReference": {
+      "0": {
+        "type": "1",
+        "uuid": "ref-01",
+        "orderNumber": 1,
+        "publishDate": "",
+        "refDate": "2000-01-01",
+        "site": "示例网站",
+        "title": "示例参考资料",
+        "encodeUrl": "<ENCODED_REF_URL>"
+      }
+    },
+    "extendModules": {
+      "extendAlbum": [],
+      "extendLoft": {}
+    },
+    "isBaikeV6": true
+  },
+  "exampleDraftPreviewChanges": [
+    {"op": "replace", "path": "/isBaikeV6", "value": 1},
+    {"op": "remove", "path": "/lemmaContent/module/image-01/data/picStatus"},
+    {"op": "replace", "path": "/lemmaReference/0/encodeUrl", "value": "<REOPENED_ENCODED_REF_URL>"}
+  ]
+}
