@@ -23,6 +23,14 @@ npm test
 
 第一次调用 `baike_open_login`，在打开的 Chrome 中登录个人百度账号。该窗口使用独立的持久化浏览器配置，默认位于 `mcp/.browser-profile`。可以通过 `BAIKE_PROFILE` 指定其他独立目录。
 
+## 查审核结果
+
+`baike_get_audit` 查询当前账号的审核中、已通过和未通过记录。可用 `lemmaId` 或完整的 `title` 筛选，支持 `status`（`auditing`、`passed`、`rejected`）。例如用 `{"title":"词条名","status":"rejected"}` 查驳回原因和导师评语。
+
+默认读取每种状态前 3 页，按提交时间由近及远返回最多 10 条。用 `fromPage`、`pageCount` 和 `limit` 翻查旧记录。空结果表示所查页内无匹配项。
+
+## 编辑和预览
+
 1. 用 `baike_get_entry` 打开含义项 ID 的词条链接，或者传入个人草稿的 `draftId`。
 2. 用 `baike_prepare_edit` 传入快照 ID、段落 ID、唯一原文和替换文本。传入包含 `url`、`title`、`site` 的 `source` 可在该处添加网络参考资料。调用返回差异和编辑 ID。
 3. 用 `baike_preview_edit` 应用改动，Chrome 会打开百度百科生成的预览。

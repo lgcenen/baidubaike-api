@@ -6,6 +6,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { chromium } from "playwright";
 import { applyEdit, openEditor, preview, saveDraft } from "./browser.js";
 import { checkEdit, prepare } from "./editor.js";
+import { auditRecords } from "./audit.js";
 
 const fixture = JSON.parse(await readFile(new URL("../docs/samples/editor/draft-roundtrip.json", import.meta.url)));
 const original = structuredClone(fixture.previewData);
@@ -32,7 +33,7 @@ test("stdio 客户端发现工具并收到结构化输入校验", async () => {
   try {
     const list = await client.listTools();
     assert.deepEqual(list.tools.map(tool => tool.name), [
-      "baike_open_login", "baike_get_entry", "baike_prepare_edit", "baike_preview_edit", "baike_save_draft"
+      "baike_open_login", "baike_get_audit", "baike_get_entry", "baike_prepare_edit", "baike_preview_edit", "baike_save_draft"
     ]);
     assert.ok(list.tools.every(tool => tool.inputSchema.type === "object"));
     const result = await client.callTool({ name: "baike_save_draft", arguments: { editId: "wrong" } });
@@ -40,6 +41,27 @@ test("stdio 客户端发现工具并收到结构化输入校验", async () => {
   } finally {
     await client.close();
   }
+});
+
+test("驳回记录按词条 ID 和页码过滤，原因转成纯文本", () => {
+  const row = {
+    lemmaId: 101, lemmaTitle: "测试义项", commitId: 300, createTime: 1700000000,
+    url: "/item/example/101?private=sample",
+    reasons: [{ desc: "<h2>来源不足</h2><p>请补充A &amp; B<br>核对原文</p><script>ignore</script>" }],
+    mentorComment: [{ reasonTitle: "标题过宽", reasonCnt: 1 }],
+    extData: { notifyTel: "PRIVATE" }
+  };
+  const data = { errno: 0, data: { range: [1, 2], pages: {
+    1: [row], 2: [row, { ...row, lemmaId: 102 }]
+  } } };
+  const query = { lemmaId: "101", fromPage: 2, pageCount: 1 };
+  const matches = auditRecords(data, "rejected", query);
+  assert.equal(matches.length, 1);
+  assert.deepEqual(matches[0].reasons, ["来源不足\n请补充A & B\n核对原文"]);
+  assert.deepEqual(matches[0].mentorComments, [{ title: "标题过宽", count: 1 }]);
+  assert.equal(matches[0].url, "https://baike.baidu.com/item/example/101");
+  assert.equal(JSON.stringify(matches).includes("PRIVATE"), false);
+  assert.throws(() => auditRecords({ errno: 1234 }, "rejected", query), /未返回有效/);
 });
 
 test("Chrome 走通表单预览、局部编辑、草稿保存和重开", async () => {

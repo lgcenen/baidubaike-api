@@ -5,6 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { checkEdit, paragraphs, prepare } from "./editor.js";
 import { applyEdit, launchBrowser, openEditor, preview, saveDraft } from "./browser.js";
+import { auditStatuses, queryAudit } from "./audit.js";
 
 const server = new McpServer({ name: "baidubaike-editor", version: "0.1.0" });
 const snapshots = new Map();
@@ -51,6 +52,16 @@ async function readSnapshot(selector) {
 }
 
 const draftId = z.string().regex(/^\d+$/);
+tool("baike_get_audit", "查询当前百度账号的审核中、已通过和未通过版本。未通过记录会附上可用的驳回说明和导师评语。",
+  z.strictObject({
+    lemmaId: draftId.optional(),
+    title: z.string().trim().min(1).optional(),
+    status: z.enum(auditStatuses).optional(),
+    fromPage: z.number().int().min(1).max(10000).default(1),
+    pageCount: z.number().int().min(1).max(10).default(3),
+    limit: z.number().int().min(1).max(50).default(10)
+  }), async input => queryAudit(await context(), input));
+
 const selector = z.strictObject({ url: z.string().url().optional(), draftId: draftId.optional() });
 tool("baike_get_entry", "从百度百科词条直链或草稿 ID 读取可编辑的正文和版本。",
   selector, async input => {
