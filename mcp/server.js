@@ -6,6 +6,7 @@ import { z } from "zod";
 import { checkEdit, editDiff, paragraphs, prepare } from "./editor.js";
 import { applyEdit, launchBrowser, openEditor, preview, saveDraft, submitVersion } from "./browser.js";
 import { auditStatuses, queryAudit } from "./audit.js";
+import { saveReview } from "./review.js";
 
 const server = new McpServer({ name: "baidubaike-editor", version: "0.1.0" });
 const snapshots = new Map();
@@ -133,7 +134,15 @@ tool("baike_preview_edit", "打开百度百科预览并返回经核对的完整�
       await applyEdit(page, entry.edit);
       const result = await preview(page, { keepOpen: true });
       const diff = checkEdit(entry.base.data, result.snapshot, entry.edit);
-      const previewResult = { editId, previewUrl: result.url, diff, message: "预览已在 Chrome 中打开。" };
+      const { lemmaTitle, lemmaId } = result.snapshot.lemmaInfo;
+      const entryUrl = `https://baike.baidu.com/item/${encodeURIComponent(lemmaTitle)}/${lemmaId}`;
+      const review = await saveReview({ title: lemmaTitle, diff, entryUrl });
+      const reviewTab = await page.context().newPage();
+      const reviewOpened = await reviewTab.goto(review.reviewUrl).then(() => true, async () => {
+        await reviewTab.close();
+        return false;
+      });
+      const previewResult = { editId, previewUrl: result.url, ...review, reviewOpened, diff };
       Object.assign(entry, { page, previewResult, state: "previewed" });
       return previewResult;
     } catch (error) {
