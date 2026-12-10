@@ -4,7 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { checkEdit, paragraphs, prepare } from "./editor.js";
-import { applyEdit, launchBrowser, openEditor, preview, saveDraft } from "./browser.js";
+import { applyEdit, launchBrowser, openEditor, preview, saveDraft, submitVersion } from "./browser.js";
 import { auditStatuses, queryAudit } from "./audit.js";
 
 const server = new McpServer({ name: "baidubaike-editor", version: "0.1.0" });
@@ -110,6 +110,16 @@ function checkBaseline(base, live) {
   }
 }
 
+async function checkPublishedVersion(base) {
+  const { lemmaId, lemmaTitle, versionId } = base.lemmaInfo;
+  const path = `/item/${encodeURIComponent(lemmaTitle)}/${lemmaId}`;
+  const published = await readSnapshot({ url: "https://baike.baidu.com" + path });
+  if (String(published.lemmaInfo.lemmaId) !== String(lemmaId)
+      || String(published.lemmaInfo.versionId) !== String(versionId)) {
+    throw new Error("正式词条的基准版本已变化，请重新读取后处理草稿。");
+  }
+}
+
 const editInput = z.object({ editId: z.string().uuid() });
 tool("baike_preview_edit", "在真实百度百科编辑器中应用已准备的改动，并打开服务端预览。",
   editInput, async ({ editId }) => {
@@ -135,23 +145,18 @@ tool("baike_save_draft", "保存已预览的编辑，并重开草稿校验正文
     const entry = getEdit(editId);
     if (entry.state === "saved") return entry.result;
     if (entry.state !== "previewed") throw new Error("请先完成预览，或在草稿箱核对上一次写入。");
+    if (entry.submissionResult) throw new Error("已尝试正式送审，请先核对审核记录。");
     checkBaseline(entry.base.data, await readSnapshot(entry.base.selector));
-    if (entry.base.selector.draftId) {
-      const { lemmaId, lemmaTitle, versionId } = entry.base.data.lemmaInfo;
-      const path = `/item/${encodeURIComponent(lemmaTitle)}/${lemmaId}`;
-      const published = await readSnapshot({ url: "https://baike.baidu.com" + path });
-      if (String(published.lemmaInfo.lemmaId) !== String(lemmaId)
-          || String(published.lemmaInfo.versionId) !== String(versionId)) {
-        throw new Error("正式词条的基准版本已变化，请重新读取后处理草稿。");
-      }
-    }
+    if (entry.base.selector.draftId) await checkPublishedVersion(entry.base.data);
     checkEdit(entry.base.data, (await preview(entry.page)).snapshot, entry.edit);
     entry.state = "attempted";
     const id = await saveDraft(entry.page);
     entry.result = { draftId: id, draftUrl: `https://baike.baidu.com/usercenter/lemmas#drafts`, verified: false };
     entry.state = "saved";
     try {
-      checkEdit(entry.base.data, await readSnapshot({ draftId: id }), entry.edit);
+      const saved = await readSnapshot({ draftId: id });
+      checkEdit(entry.base.data, saved, entry.edit);
+      entry.savedSnapshot = saved;
       entry.result.verified = true;
       if (entry.base.selector.draftId && entry.base.selector.draftId !== id) {
         entry.result.message = "百科返回了新的草稿 ID，请在草稿箱核对原记录。";
@@ -161,6 +166,38 @@ tool("baike_save_draft", "保存已预览的编辑，并重开草稿校验正文
     }
     await entry.page.close();
     return entry.result;
+  });
+
+tool("baike_submit_edit", "按用户要求将已预览的改动正式提交百度百科审核，返回送审结果。",
+  z.strictObject({ editId: z.string().uuid(), reason: z.string().trim().min(1).max(200) }),
+  async ({ editId, reason }) => {
+    const entry = getEdit(editId);
+    if (entry.submissionResult) return entry.submissionResult;
+    if (entry.state !== "previewed" && !entry.savedSnapshot) {
+      throw new Error("请先预览，或重新读取并核对草稿。");
+    }
+    const saved = entry.savedSnapshot;
+    const activeSelector = saved ? { draftId: entry.result.draftId } : entry.base.selector;
+    checkBaseline(saved ?? entry.base.data, await readSnapshot(activeSelector));
+    if (activeSelector.draftId) await checkPublishedVersion(entry.base.data);
+
+    const page = saved ? await openEditor(await context(), activeSelector) : entry.page;
+    const details = {
+      editId, lemmaId: String(entry.base.data.lemmaInfo.lemmaId),
+      auditUrl: "https://baike.baidu.com/usercenter/lemmas#auditing"
+    };
+    try {
+      const { snapshot } = await preview(page);
+      if (saved) checkBaseline(saved, snapshot);
+      checkEdit(entry.base.data, snapshot, entry.edit);
+      const outcome = await submitVersion(page, reason, () => {
+        entry.submissionResult = { ...details, status: "submission_unknown" };
+      });
+      entry.submissionResult = { ...details, ...outcome };
+      return entry.submissionResult;
+    } finally {
+      if (saved || entry.submissionResult) await page.close().catch(() => {});
+    }
   });
 
 await server.connect(new StdioServerTransport());

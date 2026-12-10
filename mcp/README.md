@@ -35,5 +35,8 @@ npm test
 2. 用 `baike_prepare_edit` 传入快照 ID、段落 ID、唯一原文和替换文本。传入包含 `url`、`title`、`site` 的 `source` 可在该处添加网络参考资料。调用返回差异和编辑 ID。
 3. 用 `baike_preview_edit` 应用改动，Chrome 会打开百度百科生成的预览。
 4. 用 `baike_save_draft` 保存已预览的改动。工具会返回草稿 ID，并尝试重开校验。通过草稿 ID 再调用读取工具，即可继续编辑该草稿。
+5. 用户要求正式送审时，用 `baike_submit_edit` 传入已预览的 `editId` 和修改原因 `reason`。同一会话也可提交已保存且重开校验通过的编辑。
+
+`submitted` 表示百度已受理送审。用 `baike_get_audit` 跟踪审核结果。`submission_rejected` 表示提交请求被接口拒绝，工具会返回错误码。`submission_unknown` 时先在个人中心核对记录。同一服务会话内再次调用相同 `editId` 会返回首次送审结果。
 
 首版正文编辑支持单段落内的连续普通文本。参考资料入口依据桌面编辑器界面，遇到页面改版或插入结果无法验证时，预览调用会返回错误。浏览器测试使用脱敏测试数据和本地拦截响应。[百度百科接口记录](../docs/workflows/editor-draft-roundtrip.md)

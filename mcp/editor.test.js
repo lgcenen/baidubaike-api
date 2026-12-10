@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { chromium } from "playwright";
-import { applyEdit, openEditor, preview, saveDraft } from "./browser.js";
+import { applyEdit, openEditor, preview, saveDraft, submitVersion } from "./browser.js";
 import { checkEdit, prepare } from "./editor.js";
 import { auditRecords } from "./audit.js";
 
@@ -33,13 +33,59 @@ test("stdio 客户端发现工具并收到结构化输入校验", async () => {
   try {
     const list = await client.listTools();
     assert.deepEqual(list.tools.map(tool => tool.name), [
-      "baike_open_login", "baike_get_audit", "baike_get_entry", "baike_prepare_edit", "baike_preview_edit", "baike_save_draft"
+      "baike_open_login", "baike_get_audit", "baike_get_entry", "baike_prepare_edit",
+      "baike_preview_edit", "baike_save_draft", "baike_submit_edit"
     ]);
     assert.ok(list.tools.every(tool => tool.inputSchema.type === "object"));
     const result = await client.callTool({ name: "baike_save_draft", arguments: { editId: "wrong" } });
     assert.equal(result.isError, true);
+    const submit = await client.callTool({ name: "baike_submit_edit", arguments: {
+      editId: "00000000-0000-4000-8000-000000000000", reason: "更正措辞"
+    } });
+    assert.ok(submit.isError);
   } finally {
     await client.close();
+  }
+});
+
+test("正式送审填写原因并区分受理、接口拒绝和未知结果", async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const page = await browser.newPage();
+  const responses = [
+    { errno: 0, status: true },
+    { errno: 470002 },
+    {}
+  ];
+  const reasons = [];
+  const statuses = [];
+  try {
+    await page.route("https://baike.baidu.com/editor/**", route => {
+      if (route.request().method() === "POST") {
+        reasons.push(new URLSearchParams(route.request().postData()).get("modifyReason"));
+        return route.fulfill({ json: responses.shift() });
+      }
+      return route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8">
+        <button onclick="document.querySelector('dialog').showModal()">提交</button>
+        <dialog>词条修改原因<textarea placeholder="输入其他原因..."></textarea>
+          <button onclick="fetch('/editor/submit/versionsubmit', {
+            method:'POST', body:new URLSearchParams({modifyReason:document.querySelector('textarea').value})
+          })">提交</button>
+        </dialog>` });
+    });
+    let attempts = 0;
+    for (const reason of ["更正措辞", "补充来源", "整理排版"]) {
+      await page.goto("https://baike.baidu.com/editor/load/editload");
+      statuses.push(await submitVersion(page, reason, () => { attempts++; }));
+    }
+    assert.deepEqual(reasons, ["更正措辞", "补充来源", "整理排版"]);
+    assert.equal(attempts, 3);
+    assert.deepEqual(statuses, [
+      { status: "submitted" },
+      { status: "submission_rejected", errno: 470002 },
+      { status: "submission_unknown" }
+    ]);
+  } finally {
+    await browser.close();
   }
 });
 

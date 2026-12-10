@@ -168,3 +168,28 @@ export async function saveDraft(page) {
   if (result.errno === 0) throw new Error("百度百科返回成功，草稿编号待从个人中心核对。");
   throw new Error(`百度百科未确认保存，错误码 ${Number(result.errno) || "未知"}。`);
 }
+
+export async function submitVersion(page, reason, onAttempt) {
+  await page.getByRole("button", { name: "提交", exact: true }).click();
+  const dialog = page.getByRole("dialog").filter({ hasText: "词条修改原因", visible: true });
+  try {
+    await dialog.getByPlaceholder("输入其他原因...").fill(reason);
+  } catch {
+    throw new Error("百度百科尚未进入修改原因弹窗，请查看编辑器中的提交前检查。");
+  }
+
+  const response = page.waitForResponse(result =>
+    result.request().method() === "POST" && isPath(result.url(), "/editor/submit/versionsubmit"),
+  { timeout: 18000 }).catch(() => null);
+  onAttempt();
+  const [result] = await Promise.all([
+    response,
+    dialog.getByRole("button", { name: "提交", exact: true }).click().catch(() => null)
+  ]);
+  const body = await result?.json().catch(() => null);
+  if (result?.ok() && body?.errno === 0 && body.status === true) return { status: "submitted" };
+  if (Number.isInteger(body?.errno) && body.errno !== 0) {
+    return { status: "submission_rejected", errno: body.errno };
+  }
+  return { status: "submission_unknown" };
+}

@@ -404,6 +404,8 @@ tk=<TK>
 
 本次 `versionsubmit` 请求携带原来的 `draftId`，另包含 `originalDesc`。接口返回 HTTP 200、`errno=0`、`status=true`，页面进入 `/wikisubmit/submitsuccess`。随后在个人中心 `/usercenter/lemmas#auditing` 查到该词条。
 
+2026-12-11 通过 MCP 从现有词条读取基准版本，修改一段正文并预览后，调用 `baike_submit_edit` 填写修改原因并送审。随后通过 `baike_get_audit` 查到本次提交处于审核中。同一服务会话内重复调用原 `editId` 返回首次结果。[MCP 使用说明](../../mcp/README.md)
+
 ### `versionsubmit` 已确认响应结构
 
 ```json
