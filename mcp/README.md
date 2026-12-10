@@ -33,7 +33,7 @@ npm test
 
 1. 用 `baike_get_entry` 打开含义项 ID 的词条链接，或者传入个人草稿的 `draftId`。
 2. 用 `baike_prepare_edit` 传入快照 ID、段落 ID、唯一原文和替换文本。传入包含 `url`、`title`、`site` 的 `source` 可在该处添加网络参考资料。调用返回差异和编辑 ID。
-3. 用 `baike_preview_edit` 应用改动，Chrome 会打开百度百科生成的预览。
+3. 用 `baike_preview_edit` 应用改动，Chrome 会打开百度百科生成的预览。返回的 `diff` 包含章节、完整的改前和改后段落、改动片段的位置、以及新增引用和角标序号。AI 可以在此时把对比展示给用户。
 4. 用 `baike_save_draft` 保存已预览的改动。工具会返回草稿 ID，并尝试重开校验。通过草稿 ID 再调用读取工具，即可继续编辑该草稿。
 5. 用户要求正式送审时，用 `baike_submit_edit` 传入已预览的 `editId` 和修改原因 `reason`。同一会话也可提交已保存且重开校验通过的编辑。
 

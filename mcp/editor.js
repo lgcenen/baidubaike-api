@@ -39,7 +39,7 @@ export function prepare(snapshot, { paragraphId, original, replacement, source }
   }
   if (original === replacement && !source) throw new Error("请提供实际改动。");
   return {
-    paragraphId, original, replacement, source,
+    paragraphId, section: target.section, original, replacement, source,
     before: target.text,
     after: target.text.slice(0, index) + replacement + target.text.slice(index + original.length)
   };
@@ -80,4 +80,26 @@ export function checkEdit(before, after, edit) {
       throw new Error("新增参考资料的标题、网站或网址与输入不符。");
     }
   }
+  return editDiff({
+    ...edit, after: target.text,
+    addedReferences: added.map(id => {
+      const { title, site, orderNumber, url } = afterRefs.get(id);
+      return { title, site, orderNumber, url: url ?? edit.source.url };
+    })
+  });
+}
+
+export function editDiff(edit) {
+  const start = edit.before.indexOf(edit.original);
+  return {
+    section: edit.section,
+    paragraphId: edit.paragraphId,
+    before: edit.before,
+    after: edit.after,
+    change: edit.original === edit.replacement ? null : {
+      before: { text: edit.original, start, end: start + edit.original.length },
+      after: { text: edit.replacement, start, end: start + edit.replacement.length }
+    },
+    addedReferences: edit.addedReferences ?? (edit.source ? [edit.source] : [])
+  };
 }

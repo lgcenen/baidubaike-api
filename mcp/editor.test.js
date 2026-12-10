@@ -19,7 +19,13 @@ test("检查草稿往返数据、重复原文和丢失模块", () => {
   const reopened = structuredClone(fixture.previewData);
   reopened.isBaikeV6 = 1;
   delete reopened.lemmaContent.module["image-01"].data.picStatus;
-  checkEdit(original, reopened, edit);
+  const diff = checkEdit(original, reopened, edit);
+  assert.equal(diff.section, "活动场地");
+  assert.equal(diff.before, "社团在示例校区开展会动。");
+  assert.equal(diff.after, "社团在示例校区开展活动。");
+  assert.equal(diff.before.slice(diff.change.before.start, diff.change.before.end), "会动");
+  assert.equal(diff.after.slice(diff.change.after.start, diff.change.after.end), "活动");
+  assert.deepEqual(diff.addedReferences, []);
   delete reopened.lemmaContent.module["image-01"];
   assert.throws(() => checkEdit(original, reopened, edit), /模块/);
   assert.throws(() => prepare(original, { paragraphId: edit.paragraphId, original: "不在段落", replacement: "改" }), /恰好/);
@@ -174,7 +180,8 @@ test("Chrome 走通表单预览、局部编辑、草稿保存和重开", async (
       source: { url: "https://example.invalid/source", title: "示例来源", site: "示例站点" }
     });
     await applyEdit(reopened, secondEdit);
-    checkEdit(draftBaseline, (await preview(reopened)).snapshot, secondEdit);
+    const diff = checkEdit(draftBaseline, (await preview(reopened)).snapshot, secondEdit);
+    assert.deepEqual(diff.addedReferences, [{ ...secondEdit.source, orderNumber: 2 }]);
     assert.equal(await saveDraft(reopened), "601");
     const updated = await openEditor(context, { draftId: "601" });
     checkEdit(draftBaseline, (await preview(updated)).snapshot, secondEdit);

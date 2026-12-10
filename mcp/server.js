@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { checkEdit, paragraphs, prepare } from "./editor.js";
+import { checkEdit, editDiff, paragraphs, prepare } from "./editor.js";
 import { applyEdit, launchBrowser, openEditor, preview, saveDraft, submitVersion } from "./browser.js";
 import { auditStatuses, queryAudit } from "./audit.js";
 
@@ -93,7 +93,8 @@ tool("baike_prepare_edit", "以指定段落的唯一原文准备局部编辑。�
     const edit = prepare(base.data, input);
     const editId = randomUUID();
     edits.set(editId, { base, edit, state: "prepared" });
-    return { editId, paragraphId: edit.paragraphId, before: edit.before, after: edit.after, source: edit.source };
+    return { editId, paragraphId: edit.paragraphId, before: edit.before, after: edit.after,
+      source: edit.source, diff: editDiff(edit) };
   });
 
 function getEdit(id) {
@@ -121,19 +122,20 @@ async function checkPublishedVersion(base) {
 }
 
 const editInput = z.object({ editId: z.string().uuid() });
-tool("baike_preview_edit", "在真实百度百科编辑器中应用已准备的改动，并打开服务端预览。",
+tool("baike_preview_edit", "打开百度百科预览并返回经核对的完整段落对比、改动位置和新增引用。可在正式送审前展示给用户。",
   editInput, async ({ editId }) => {
     const entry = getEdit(editId);
-    if (entry.state === "previewed") return { editId, previewUrl: entry.previewUrl };
+    if (entry.state === "previewed") return entry.previewResult;
     if (entry.state !== "prepared") throw new Error("此编辑已尝试保存，请重新读取草稿。");
     const page = await openEditor(await context(), entry.base.selector);
     try {
       checkBaseline(entry.base.data, (await preview(page)).snapshot);
       await applyEdit(page, entry.edit);
       const result = await preview(page, { keepOpen: true });
-      checkEdit(entry.base.data, result.snapshot, entry.edit);
-      Object.assign(entry, { page, previewUrl: result.url, state: "previewed" });
-      return { editId, previewUrl: result.url, message: "预览已在 Chrome 中打开。" };
+      const diff = checkEdit(entry.base.data, result.snapshot, entry.edit);
+      const previewResult = { editId, previewUrl: result.url, diff, message: "预览已在 Chrome 中打开。" };
+      Object.assign(entry, { page, previewResult, state: "previewed" });
+      return previewResult;
     } catch (error) {
       await page.close();
       throw error;
